@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>高血壓藥物治療啟動建議計算機</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #5f6f83;
+      --line: #d8e1ea;
+      --panel: #ffffff;
+      --soft: #f4f7fa;
+      --accent: #176d8f;
+      --accent-dark: #0c4f6e;
+      --green: #16806b;
+      --green-soft: #e8f8f3;
+      --blue: #245fa8;
+      --blue-soft: #edf5ff;
+      --yellow: #9a6508;
+      --yellow-soft: #fff7df;
+      --red: #b42318;
+      --red-soft: #fff1ef;
+      --shadow: 0 18px 45px rgba(25, 42, 65, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+      background:
+        linear-gradient(180deg, rgba(225, 238, 242, 0.92) 0%, rgba(248, 250, 252, 0.94) 44%, #ffffff 100%);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    input,
+    button,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 20px;
+    }
+
+    .title-block {
+      display: grid;
+      gap: 10px;
+    }
+
+    .eyebrow {
+      width: fit-content;
+      padding: 5px 10px;
+      border: 1px solid #b9d9e4;
+      border-radius: 999px;
+      background: #e7f4f7;
+      color: #145d78;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.7rem);
+      line-height: 1.05;
+      font-weight: 850;
+    }
+
+    .subtitle {
+      max-width: 780px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.03rem;
+      line-height: 1.65;
+    }
+
+    .bp-visual {
+      min-height: 170px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(23, 109, 143, 0.12), rgba(255, 255, 255, 0.55)),
+        radial-gradient(circle at 24% 28%, rgba(255, 255, 255, 0.9) 0 7%, transparent 8%),
+        linear-gradient(160deg, #d9ecf1 0%, #f8fbfd 100%);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      display: grid;
+      align-content: end;
+      gap: 8px;
+    }
+
+    .bp-visual strong {
+      font-size: 1.5rem;
+      color: var(--accent-dark);
+    }
+
+    .bp-visual span {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    main,
+    aside {
+      display: grid;
+      gap: 14px;
+    }
+
+    .section,
+    .result-card,
+    .detail-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(31, 48, 70, 0.07);
+    }
+
+    .section {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: start;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      line-height: 1.35;
+    }
+
+    .section-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      text-align: right;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field label,
+    .field .field-label {
+      color: #334155;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      border: 1px solid #cbd7e3;
+      border-radius: 8px;
+      background: #fbfdff;
+      overflow: hidden;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(23, 109, 143, 0.13);
+    }
+
+    .input-wrap input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      padding: 10px 12px;
+      color: var(--ink);
+    }
+
+    .unit {
+      flex: 0 0 auto;
+      padding: 0 10px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+
+    .readonly {
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #cbd7e3;
+      border-radius: 8px;
+      background: #f7fafc;
+      color: var(--ink);
+      font-weight: 850;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      min-height: 44px;
+      border: 1px solid #cbd7e3;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fbfdff;
+    }
+
+    .segmented label {
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: #3b4b60;
+      font-weight: 850;
+      border-right: 1px solid #dfe7ef;
+    }
+
+    .segmented label:last-child {
+      border-right: 0;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented label:has(input:checked) {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .checks {
+      display: grid;
+      gap: 10px;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .check-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px;
+      border: 1px solid #dbe5ee;
+      border-radius: 8px;
+      background: #fbfdff;
+      cursor: pointer;
+      min-height: 58px;
+    }
+
+    .check-row:hover {
+      border-color: #aec9d8;
+      background: #f6fbfd;
+    }
+
+    .check-row input {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      accent-color: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .label-text {
+      display: grid;
+      gap: 2px;
+      line-height: 1.4;
+      min-width: 0;
+    }
+
+    .label-text strong {
+      font-size: 0.95rem;
+      color: #223047;
+    }
+
+    .label-text span {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .auto-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .auto-item {
+      border: 1px solid #dbe5ee;
+      border-radius: 8px;
+      padding: 11px;
+      background: #f8fafc;
+      display: grid;
+      gap: 6px;
+      min-height: 82px;
+    }
+
+    .auto-item.active {
+      border-color: #8bc7b8;
+      background: var(--green-soft);
+    }
+
+    .auto-item strong {
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+
+    .auto-item span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .result-card {
+      position: sticky;
+      top: 16px;
+      overflow: hidden;
+    }
+
+    .result-top {
+      padding: 20px;
+      display: grid;
+      gap: 8px;
+      color: #ffffff;
+      background: var(--blue);
+    }
+
+    .result-top.treat {
+      background: var(--red);
+    }
+
+    .result-top.observe {
+      background: var(--yellow);
+    }
+
+    .result-top.normal {
+      background: var(--green);
+    }
+
+    .result-top.urgent {
+      background: #8f1d16;
+    }
+
+    .result-status {
+      font-size: 0.86rem;
+      font-weight: 850;
+      opacity: 0.9;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 1.55rem;
+      line-height: 1.25;
+      font-weight: 900;
+    }
+
+    .result-summary {
+      margin: 0;
+      line-height: 1.6;
+      opacity: 0.96;
+    }
+
+    .result-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      min-height: 76px;
+      display: grid;
+      align-content: start;
+      gap: 5px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .metric strong {
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+
+    .reason-box {
+      border-radius: 8px;
+      border: 1px solid #dbe5ee;
+      background: #f8fafc;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .reason-box h3 {
+      margin: 0;
+      font-size: 0.96rem;
+    }
+
+    .reason-list {
+      margin: 0;
+      padding-left: 20px;
+      color: #334155;
+      line-height: 1.55;
+      font-size: 0.92rem;
+    }
+
+    .detail-card {
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .detail-card h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #eef4f8;
+      border: 1px solid #d7e4ee;
+      color: #334155;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .pill.active {
+      background: var(--green-soft);
+      border-color: #9ad3c4;
+      color: #0f6958;
+    }
+
+    .notice {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .secondary-button {
+      border: 1px solid #bfd0df;
+      background: #ffffff;
+      color: #264057;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .secondary-button:hover {
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 960px) {
+      header,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .bp-visual {
+        min-height: 128px;
+      }
+
+      .result-card {
+        position: static;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        width: min(100% - 20px, 1200px);
+        padding-top: 18px;
+      }
+
+      .field-grid,
+      .check-grid,
+      .auto-grid,
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-head {
+        display: grid;
+      }
+
+      .section-note {
+        text-align: left;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-block">
+        <div class="eyebrow">高血壓治療門檻</div>
+        <h1>高血壓藥物治療啟動建議計算機</h1>
+        <p class="subtitle">依血壓、臨床心血管疾病、糖尿病、慢性腎臟病、心血管危險因子與高血壓引起的器官損傷，產生藥物治療啟動建議。</p>
+      </div>
+      <div class="bp-visual" aria-hidden="true">
+        <strong id="heroBp">-- / -- mmHg</strong>
+        <span id="heroText">輸入血壓後即時顯示建議。</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main>
+        <section class="section" aria-labelledby="basic-title">
+          <div class="section-head">
+            <h2 id="basic-title">基本資料</h2>
+            <p class="section-note">BMI、年齡與腰圍危險因子會自動判斷</p>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="age">年齡</label>
+              <div class="input-wrap">
+                <input id="age" type="number" min="0" max="120" inputmode="numeric" placeholder="例如 62">
+                <span class="unit">歲</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label">性別</div>
+              <div class="segmented" role="radiogroup" aria-label="性別">
+                <label><input type="radio" name="sex" value="male" checked>男</label>
+                <label><input type="radio" name="sex" value="female">女</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="waist">腰圍</label>
+              <div class="input-wrap">
+                <input id="waist" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例如 92">
+                <span class="unit">cm</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="height">身高</label>
+              <div class="input-wrap">
+                <input id="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例如 170">
+                <span class="unit">cm</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="weight">體重</label>
+              <div class="input-wrap">
+                <input id="weight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例如 75">
+                <span class="unit">kg</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label">BMI</div>
+              <div class="readonly">
+                <span id="bmiValue">--</span>
+                <span class="unit">kg/m²</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="bp-title">
+          <div class="section-head">
+            <h2 id="bp-title">血壓資料</h2>
+            <p class="section-note">以標準測量血壓作為判斷基礎</p>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="sbp">收縮壓 SBP</label>
+              <div class="input-wrap">
+                <input id="sbp" type="number" min="0" max="300" inputmode="numeric" placeholder="例如 134">
+                <span class="unit">mmHg</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="dbp">舒張壓 DBP</label>
+              <div class="input-wrap">
+                <input id="dbp" type="number" min="0" max="200" inputmode="numeric" placeholder="例如 84">
+                <span class="unit">mmHg</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label">測量狀態</div>
+              <div class="checks">
+                <label class="check-row">
+                  <input id="standardMeasure" type="checkbox">
+                  <span class="label-text">
+                    <strong>標準測量血壓</strong>
+                    <span>坐姿休息後、使用合適袖帶</span>
+                  </span>
+                </label>
+                <label class="check-row">
+                  <input id="repeatedMeasure" type="checkbox">
+                  <span class="label-text">
+                    <strong>已重複測量確認</strong>
+                    <span>可降低單次量測誤差</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="special-title">
+          <div class="section-head">
+            <h2 id="special-title">特殊族群與高風險疾病</h2>
+            <p class="section-note">任一高風險疾病成立時，130/80 mmHg 起即傾向用藥</p>
+          </div>
+
+          <div class="check-grid">
+            <label class="check-row">
+              <input id="pregnant" type="checkbox">
+              <span class="label-text">
+                <strong>懷孕</strong>
+                <span>孕婦另以 140/90 與 160/110 作為重要門檻</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="dialysis" type="checkbox">
+              <span class="label-text">
+                <strong>洗腎中</strong>
+                <span>非洗腎 CKD 另列高風險疾病</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="ascvd" type="checkbox">
+              <span class="label-text">
+                <strong>臨床心血管疾病／ASCVD</strong>
+                <span>冠心病、心衰竭、中風/TIA、PAD、主動脈疾病</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="diabetes" type="checkbox">
+              <span class="label-text">
+                <strong>糖尿病</strong>
+                <span>合併糖尿病即屬高心血管風險</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="ckd" type="checkbox">
+              <span class="label-text">
+                <strong>非洗腎慢性腎臟病 CKD</strong>
+                <span>勾選後適用較早藥物啟動門檻</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="risk-title">
+          <div class="section-head">
+            <h2 id="risk-title">心血管危險因子</h2>
+            <p class="section-note">男性、年齡、BMI、腰圍由系統自動計算</p>
+          </div>
+
+          <div class="auto-grid" aria-label="自動判斷危險因子">
+            <div class="auto-item" id="autoMale">
+              <strong>男性</strong>
+              <span id="autoMaleText">已依性別判斷</span>
+            </div>
+            <div class="auto-item" id="autoAge">
+              <strong>年齡門檻</strong>
+              <span id="autoAgeText">男 ≥55；女 ≥65</span>
+            </div>
+            <div class="auto-item" id="autoBmi">
+              <strong>BMI >27</strong>
+              <span id="autoBmiText">輸入身高體重後判斷</span>
+            </div>
+            <div class="auto-item" id="autoWaist">
+              <strong>腹部肥胖</strong>
+              <span id="autoWaistText">男 ≥90 cm；女 ≥80 cm</span>
+            </div>
+          </div>
+
+          <div class="check-grid">
+            <label class="check-row">
+              <input id="familyHistory" type="checkbox" data-risk>
+              <span class="label-text">
+                <strong>早發性心血管疾病家族史</strong>
+                <span>一等親男性 <55 歲或女性 <65 歲發病</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="smoking" type="checkbox" data-risk>
+              <span class="label-text">
+                <strong>吸菸或近期戒菸</strong>
+                <span>目前仍吸菸或近期才戒菸</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="dyslipidemia" type="checkbox" data-risk>
+              <span class="label-text">
+                <strong>血脂異常</strong>
+                <span>採簡易版，由使用者勾選</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="inactive" type="checkbox" data-risk>
+              <span class="label-text">
+                <strong>缺乏運動／久坐</strong>
+                <span>未達基本中強度有氧運動標準</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="unhealthyDiet" type="checkbox" data-risk>
+              <span class="label-text">
+                <strong>不健康飲食</strong>
+                <span>高鹽、高飽和脂肪或蔬果不足</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="hyperuricemia" type="checkbox" data-risk>
+              <span class="label-text">
+                <strong>高尿酸血症</strong>
+                <span>血液尿酸值持續偏高時勾選</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="organ-title">
+          <div class="section-head">
+            <h2 id="organ-title">高血壓引起的器官損傷</h2>
+            <p class="section-note">任一項成立即視為有器官損傷</p>
+          </div>
+
+          <div class="check-grid">
+            <label class="check-row">
+              <input id="lvh" type="checkbox" data-organ>
+              <span class="label-text">
+                <strong>左心室肥大 LVH</strong>
+                <span>心電圖或心臟超音波確診</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="microalbuminuria" type="checkbox" data-organ>
+              <span class="label-text">
+                <strong>微量白蛋白尿</strong>
+                <span>UACR 30-300 mg/g</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="egfrDamage" type="checkbox" data-organ>
+              <span class="label-text">
+                <strong>腎功能下降</strong>
+                <span>eGFR 30-59 mL/min/1.73m²</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="abi" type="checkbox" data-organ>
+              <span class="label-text">
+                <strong>ABI <0.9</strong>
+                <span>提示早期周邊血管阻塞</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="retinopathy" type="checkbox" data-organ>
+              <span class="label-text">
+                <strong>高血壓性視網膜病變</strong>
+                <span>Grade 3-4 或嚴重眼底變化</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="brainDamage" type="checkbox" data-organ>
+              <span class="label-text">
+                <strong>大腦微血管損傷</strong>
+                <span>MRI 腔隙性腦梗塞或嚴重白質病變</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button class="secondary-button" type="button" id="resetButton">清除所有輸入</button>
+        </div>
+      </main>
+
+      <aside>
+        <section class="result-card" aria-live="polite">
+          <div class="result-top normal" id="resultTop">
+            <div class="result-status" id="resultStatus">尚未完成血壓輸入</div>
+            <h2 class="result-title" id="resultTitle">請輸入 SBP 與 DBP</h2>
+            <p class="result-summary" id="resultSummary">輸入血壓後，系統會依患者風險狀態產生藥物治療啟動建議。</p>
+          </div>
+
+          <div class="result-body">
+            <div class="metric-grid">
+              <div class="metric">
+                <span>血壓分類</span>
+                <strong id="bpCategory">--</strong>
+              </div>
+              <div class="metric">
+                <span>藥物啟動門檻</span>
+                <strong id="treatmentThreshold">--</strong>
+              </div>
+              <div class="metric">
+                <span>心血管危險因子數</span>
+                <strong id="riskCount">0 個</strong>
+              </div>
+              <div class="metric">
+                <span>高血壓引起的器官損傷</span>
+                <strong id="organDamageStatus">無</strong>
+              </div>
+            </div>
+
+            <div class="reason-box">
+              <h3>判斷原因</h3>
+              <ul class="reason-list" id="reasonList">
+                <li>尚未輸入完整血壓。</li>
+              </ul>
+            </div>
+
+            <p class="notice" id="measureNotice">請確認血壓為標準測量並重複測量確認後，再用於臨床決策。</p>
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <h3>高風險狀態</h3>
+          <div class="pill-row">
+            <span class="pill" id="pillAscvd">臨床心血管疾病／ASCVD</span>
+            <span class="pill" id="pillDiabetes">糖尿病</span>
+            <span class="pill" id="pillCkd">非洗腎 CKD</span>
+            <span class="pill" id="pillOrgan">高血壓引起的器官損傷</span>
+            <span class="pill" id="pillRisk3">危險因子 ≥3</span>
+          </div>
+        </section>
+
+        <section class="detail-card">
+          <h3>已成立危險因子</h3>
+          <div id="riskFactorList" class="empty">目前尚無危險因子成立。</div>
+        </section>
+
+        <section class="detail-card">
+          <h3>工具備註</h3>
+          <p class="notice">本工具依輸入條件輔助判斷高血壓藥物治療啟動門檻，不取代醫師臨床評估。若有急症表現、懷孕重度高血壓或器官灌流異常，應立即處置。</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const inputs = [
+      "age", "waist", "height", "weight", "sbp", "dbp",
+      "standardMeasure", "repeatedMeasure", "pregnant", "dialysis",
+      "ascvd", "diabetes", "ckd", "familyHistory", "smoking",
+      "dyslipidemia", "inactive", "unhealthyDiet", "hyperuricemia",
+      "lvh", "microalbuminuria", "egfrDamage", "abi", "retinopathy",
+      "brainDamage"
+    ];
+
+    const riskLabels = {
+      male: "男性",
+      age: "年齡達門檻",
+      bmi: "BMI >27",
+      waist: "腹部肥胖",
+      familyHistory: "早發性心血管疾病家族史",
+      smoking: "吸菸或近期戒菸",
+      dyslipidemia: "血脂異常",
+      inactive: "缺乏運動／久坐",
+      unhealthyDiet: "不健康飲食",
+      hyperuricemia: "高尿酸血症"
+    };
+
+    function numberValue(id) {
+      const value = Number($(id).value);
+      return Number.isFinite(value) && value > 0 ? value : null;
+    }
+
+    function checked(id) {
+      return $(id).checked;
+    }
+
+    function sex() {
+      return document.querySelector("input[name='sex']:checked").value;
+    }
+
+    function bmiValue() {
+      const height = numberValue("height");
+      const weight = numberValue("weight");
+      if (!height || !weight) return null;
+      const meters = height / 100;
+      return weight / (meters * meters);
+    }
+
+    function bpCategory(sbp, dbp, isPregnant) {
+      if (!sbp || !dbp) return "--";
+      if (isPregnant && (sbp >= 160 || dbp >= 110)) return "孕婦重度高血壓門檻";
+      if (sbp >= 140 || dbp >= 90) return "第二期高血壓，≥140/90 mmHg";
+      if (sbp >= 130 || dbp >= 80) return "第一期高血壓，130-139 / 80-89 mmHg";
+      return "<130/80 mmHg";
+    }
+
+    function setActive(id, active, text) {
+      const element = $(id);
+      element.classList.toggle("active", active);
+      const textNode = $(id + "Text");
+      if (textNode && text) textNode.textContent = text;
+    }
+
+    function renderPill(id, active) {
+      $(id).classList.toggle("active", active);
+    }
+
+    function calculate() {
+      const currentSex = sex();
+      const age = numberValue("age");
+      const waist = numberValue("waist");
+      const bmi = bmiValue();
+      const sbp = numberValue("sbp");
+      const dbp = numberValue("dbp");
+      const isPregnant = checked("pregnant");
+      const hasAscvd = checked("ascvd");
+      const hasDiabetes = checked("diabetes");
+      const hasCkd = checked("ckd");
+      const hasOrganDamage = Array.from(document.querySelectorAll("[data-organ]")).some((input) => input.checked);
+
+      $("bmiValue").textContent = bmi ? bmi.toFixed(1) : "--";
+
+      const riskFactors = [];
+      const maleRisk = currentSex === "male";
+      const ageRisk = (currentSex === "male" && age >= 55) || (currentSex === "female" && age >= 65);
+      const bmiRisk = bmi !== null && bmi > 27;
+      const waistRisk = (currentSex === "male" && waist >= 90) || (currentSex === "female" && waist >= 80);
+
+      if (maleRisk) riskFactors.push("male");
+      if (ageRisk) riskFactors.push("age");
+      if (bmiRisk) riskFactors.push("bmi");
+      if (waistRisk) riskFactors.push("waist");
+      document.querySelectorAll("[data-risk]").forEach((input) => {
+        if (input.checked) riskFactors.push(input.id);
+      });
+
+      setActive("autoMale", maleRisk, maleRisk ? "成立：男性自動計入" : "未成立：女性");
+      setActive("autoAge", ageRisk, age ? (ageRisk ? "成立：已達年齡門檻" : "未達年齡門檻") : "男 ≥55；女 ≥65");
+      setActive("autoBmi", bmiRisk, bmi ? (bmiRisk ? `成立：BMI ${bmi.toFixed(1)}` : `未成立：BMI ${bmi.toFixed(1)}`) : "輸入身高體重後判斷");
+      setActive("autoWaist", waistRisk, waist ? (waistRisk ? `成立：腰圍 ${waist} cm` : `未成立：腰圍 ${waist} cm`) : "男 ≥90 cm；女 ≥80 cm");
+
+      const riskCount = riskFactors.length;
+      const risk3 = riskCount >= 3;
+      const highRisk = hasAscvd || hasDiabetes || hasCkd || hasOrganDamage || risk3;
+      const completeBp = sbp !== null && dbp !== null;
+
+      $("heroBp").textContent = completeBp ? `${sbp} / ${dbp} mmHg` : "-- / -- mmHg";
+      $("bpCategory").textContent = bpCategory(sbp, dbp, isPregnant);
+      $("riskCount").textContent = `${riskCount} 個`;
+      $("organDamageStatus").textContent = hasOrganDamage ? "有" : "無";
+
+      renderPill("pillAscvd", hasAscvd);
+      renderPill("pillDiabetes", hasDiabetes);
+      renderPill("pillCkd", hasCkd);
+      renderPill("pillOrgan", hasOrganDamage);
+      renderPill("pillRisk3", risk3);
+
+      const riskList = $("riskFactorList");
+      if (riskFactors.length === 0) {
+        riskList.className = "empty";
+        riskList.textContent = "目前尚無危險因子成立。";
+      } else {
+        riskList.className = "pill-row";
+        riskList.innerHTML = riskFactors
+          .map((factor) => `<span class="pill active">${riskLabels[factor]}</span>`)
+          .join("");
+      }
+
+      const reasons = [];
+      let resultClass = "normal";
+      let status = "尚未完成血壓輸入";
+      let title = "請輸入 SBP 與 DBP";
+      let summary = "輸入血壓後，系統會依患者風險狀態產生藥物治療啟動建議。";
+      let threshold = highRisk ? "≥130/80 mmHg" : "≥140/90 mmHg";
+
+      if (!completeBp) {
+        reasons.push("尚未輸入完整血壓。");
+        $("heroText").textContent = "輸入血壓後即時顯示建議。";
+      } else if (isPregnant) {
+        threshold = "孕婦：≥140/90 mmHg";
+        if (sbp >= 160 || dbp >= 110) {
+          resultClass = "urgent";
+          status = "特殊狀況／緊急提醒";
+          title = "重度高血壓，建議緊急處理";
+          summary = "懷孕患者達 SBP ≥160 或 DBP ≥110 mmHg，屬需快速處置的高風險狀況。";
+          threshold = "急症門檻：≥160/110 mmHg";
+          reasons.push("患者懷孕且血壓達 SBP ≥160 或 DBP ≥110 mmHg。");
+          reasons.push("建議於 30-60 分鐘內進行緊急降壓與臨床評估。");
+        } else if (sbp >= 140 || dbp >= 90) {
+          resultClass = "treat";
+          status = "建議啟動藥物治療";
+          title = "建議開始高血壓藥物治療";
+          summary = "懷孕患者血壓已達 140/90 mmHg 以上，建議配合孕期照護啟動治療。";
+          reasons.push("患者懷孕且血壓達 SBP ≥140 或 DBP ≥90 mmHg。");
+        } else {
+          resultClass = "normal";
+          status = "暫未達藥物啟動門檻";
+          title = "建議孕期追蹤";
+          summary = "目前未達本工具設定的孕婦藥物啟動門檻。";
+          reasons.push("患者懷孕，但血壓尚未達 140/90 mmHg。");
+        }
+        $("heroText").textContent = summary;
+      } else if (sbp >= 140 || dbp >= 90) {
+        resultClass = "treat";
+        status = "建議啟動藥物治療";
+        title = "建議開始高血壓藥物治療";
+        summary = "非懷孕患者血壓已達 ≥140/90 mmHg，建議直接併同藥物治療。";
+        threshold = "≥140/90 mmHg";
+        reasons.push("血壓達 SBP ≥140 或 DBP ≥90 mmHg。");
+        reasons.push("此門檻下即使屬低風險族群，也建議啟動藥物治療。");
+        $("heroText").textContent = summary;
+      } else if (sbp >= 130 || dbp >= 80) {
+        if (highRisk) {
+          resultClass = "treat";
+          status = "建議啟動藥物治療";
+          title = "建議開始高血壓藥物治療";
+          summary = "血壓達 130/80 mmHg 以上，且患者符合高心血管風險條件。";
+          threshold = "≥130/80 mmHg";
+          reasons.push("血壓達 SBP ≥130 或 DBP ≥80 mmHg。");
+          if (hasAscvd) reasons.push("有臨床心血管疾病／ASCVD。");
+          if (hasDiabetes) reasons.push("有糖尿病。");
+          if (hasCkd) reasons.push("有非洗腎慢性腎臟病 CKD。");
+          if (hasOrganDamage) reasons.push("有高血壓引起的器官損傷。");
+          if (risk3) reasons.push(`心血管危險因子共 ${riskCount} 個，已達 3 個以上。`);
+        } else {
+          resultClass = "observe";
+          status = "建議生活型態調整並追蹤";
+          title = "暫不強制立即用藥";
+          summary = "目前為第一期高血壓範圍，但未符合高心血管風險條件。";
+          threshold = "≥140/90 mmHg";
+          reasons.push("血壓介於 130-139 / 80-89 mmHg。");
+          reasons.push("無臨床心血管疾病／ASCVD、糖尿病、非洗腎 CKD 或高血壓引起的器官損傷。");
+          reasons.push(`心血管危險因子共 ${riskCount} 個，未達 3 個。`);
+          reasons.push("建議先進行 3-6 個月生活型態調整並追蹤血壓。");
+        }
+        $("heroText").textContent = summary;
+      } else {
+        resultClass = "normal";
+        status = "未達藥物啟動門檻";
+        title = "建議持續追蹤";
+        summary = "目前血壓低於 130/80 mmHg，未達本工具的藥物啟動門檻。";
+        threshold = highRisk ? "≥130/80 mmHg" : "≥140/90 mmHg";
+        reasons.push("SBP <130 且 DBP <80 mmHg。");
+        if (highRisk) reasons.push("患者有高風險條件，仍建議規律追蹤血壓與危險因子控制。");
+        $("heroText").textContent = summary;
+      }
+
+      $("treatmentThreshold").textContent = threshold;
+      $("resultTop").className = `result-top ${resultClass}`;
+      $("resultStatus").textContent = status;
+      $("resultTitle").textContent = title;
+      $("resultSummary").textContent = summary;
+      $("reasonList").innerHTML = reasons.map((reason) => `<li>${reason}</li>`).join("");
+
+      const notices = [];
+      if (!checked("standardMeasure")) notices.push("尚未勾選標準測量血壓。");
+      if (!checked("repeatedMeasure")) notices.push("尚未勾選已重複測量確認。");
+      if (checked("dialysis") && checked("ckd")) notices.push("已同時勾選洗腎中與非洗腎 CKD，請確認 CKD 分類。");
+      $("measureNotice").textContent = notices.length
+        ? notices.join(" ")
+        : "血壓測量狀態已確認。仍需依臨床情境與醫師判斷調整。";
+    }
+
+    function resetAll() {
+      document.querySelectorAll("input[type='number']").forEach((input) => {
+        input.value = "";
+      });
+      document.querySelectorAll("input[type='checkbox']").forEach((input) => {
+        input.checked = false;
+      });
+      document.querySelector("input[name='sex'][value='male']").checked = true;
+      calculate();
+    }
+
+    inputs.forEach((id) => {
+      $(id).addEventListener("input", calculate);
+      $(id).addEventListener("change", calculate);
+    });
+    document.querySelectorAll("input[name='sex']").forEach((input) => {
+      input.addEventListener("change", calculate);
+    });
+    $("resetButton").addEventListener("click", resetAll);
+
+    calculate();
+  </script>
+</body>
+</html>
